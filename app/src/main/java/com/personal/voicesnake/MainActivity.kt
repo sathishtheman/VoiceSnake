@@ -1,7 +1,8 @@
 
+package com.personal.voicesnake
+
 import android.app.AlertDialog
 import android.widget.EditText
-package com.personal.voicesnake
 
 import android.Manifest
 import android.content.pm.PackageManager
