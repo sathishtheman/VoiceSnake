@@ -27,7 +27,10 @@ class SnakeGameView(
 
     private val snake = mutableListOf<Point>()
     private var food = Point(5, 5)
-
+private var boostFood = Point(8, 8)
+private var boostActive = false
+private var normalSpeed = 150L
+private var boostSpeed = 75L
     private var direction = "RIGHT"
     private var nextDirection = "RIGHT"
     private var score = 0
@@ -42,11 +45,17 @@ class SnakeGameView(
             if (started && !gameOver) {
                 updateGame()
                 invalidate()
-                handler.postDelayed(this, 150)
+                handler.postDelayed(
+    this,
+    if (boostActive) boostSpeed else normalSpeed
+)
             }
         }
     }
-
+private val boostEndTask = Runnable {
+    boostActive = false
+    invalidate()
+}
     init {
         setBackgroundColor(Color.rgb(15, 25, 20))
         startGame()
@@ -74,8 +83,11 @@ class SnakeGameView(
         started = true
 
         onScoreChanged(score)
-        placeFood()
-        invalidate()
+boostActive = false
+handler.removeCallbacks(boostEndTask)
+placeFood()
+placeBoostFood()
+invalidate()
 
         handler.postDelayed(gameLoop, 150)
     }
@@ -88,7 +100,17 @@ class SnakeGameView(
             )
         } while (snake.contains(food))
     }
-
+private fun placeBoostFood() {
+    do {
+        boostFood = Point(
+            Random.nextInt(columns),
+            Random.nextInt(rows)
+        )
+    } while (
+        snake.contains(boostFood) ||
+        boostFood == food
+    )
+}
     fun changeDirection(newDirection: String) {
         val opposite = mapOf(
             "UP" to "DOWN",
