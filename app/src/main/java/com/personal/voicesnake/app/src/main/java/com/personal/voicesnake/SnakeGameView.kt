@@ -125,6 +125,7 @@ private fun placeBoostFood() {
     }
 
     
+
 private fun updateGame() {
     direction = nextDirection
 
@@ -143,8 +144,9 @@ private fun updateGame() {
     )
 
     val eating = newHead == food
+    val boostEating = newHead == boostFood
 
-    val collisionBody = if (eating) {
+    val collisionBody = if (eating || boostEating) {
         snake
     } else {
         snake.dropLast(1)
@@ -162,10 +164,20 @@ private fun updateGame() {
         score += 10
         onScoreChanged(score)
         placeFood()
-    } else {
+    }
+
+    if (boostEating) {
+        boostActive = true
+        handler.removeCallbacks(boostEndTask)
+        handler.postDelayed(boostEndTask, 5000)
+        placeBoostFood()
+    }
+
+    if (!eating && !boostEating) {
         snake.removeAt(snake.lastIndex)
     }
 }
+
 
 
     override fun onSizeChanged(
@@ -206,7 +218,14 @@ private fun updateGame() {
             cell * 0.38f,
             paint
         )
-
+// Golden speed boost item
+paint.color = Color.YELLOW
+canvas.drawCircle(
+    boostFood.x * cell + cell / 2,
+    boostFood.y * cell + cell / 2,
+    cell * 0.38f,
+    paint
+)
         snake.forEachIndexed { index, point ->
             paint.color = if (index == 0) {
                 Color.rgb(0, 255, 100)
