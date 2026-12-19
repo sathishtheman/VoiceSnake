@@ -81,23 +81,44 @@ class MainActivity : ComponentActivity() {
             )
         )
 
-        val controls = LinearLayout(this).apply {
-            gravity = Gravity.CENTER
-        }
+        
+val controls = LinearLayout(this).apply {
+    orientation = LinearLayout.VERTICAL
+    gravity = Gravity.CENTER
+}
 
-        val directions = listOf("⬅️", "⬆️", "⬇️", "➡️")
-        val moves = listOf("LEFT", "UP", "DOWN", "RIGHT")
-
-        directions.forEachIndexed { index, direction ->
-            val button = Button(this).apply {
-                text = direction
-                textSize = 20f
-                setOnClickListener {
-                    gameView.changeDirection(moves[index])
-                }
-            }
-            controls.addView(button)
+fun createArrowButton(
+    symbol: String,
+    direction: String
+): Button {
+    return Button(this).apply {
+        text = symbol
+        textSize = 24f
+        setOnClickListener {
+            gameView.changeDirection(direction)
         }
+    }
+}
+
+val topRow = LinearLayout(this).apply {
+    gravity = Gravity.CENTER
+}
+topRow.addView(createArrowButton("⬆️", "UP"))
+
+val middleRow = LinearLayout(this).apply {
+    gravity = Gravity.CENTER
+}
+middleRow.addView(createArrowButton("⬅️", "LEFT"))
+middleRow.addView(createArrowButton("➡️", "RIGHT"))
+
+val bottomRow = LinearLayout(this).apply {
+    gravity = Gravity.CENTER
+}
+bottomRow.addView(createArrowButton("⬇️", "DOWN"))
+
+controls.addView(topRow)
+controls.addView(middleRow)
+controls.addView(bottomRow)
 
         root.addView(controls)
 
