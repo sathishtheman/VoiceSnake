@@ -1,19 +1,35 @@
 
 package com.personal.voicesnake
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.view.Gravity
-import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.view.setPadding
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.core.view.setPadding
 
 class MainActivity : ComponentActivity() {
 
     private lateinit var scoreText: TextView
+    private lateinit var statusText: TextView
     private lateinit var gameView: SnakeGameView
+    private var voiceController: VoiceController? = null
+
+    private val permissionLauncher =
+        registerForActivityResult(
+            ActivityResultContracts.RequestPermission()
+        ) { granted ->
+            if (granted) {
+                startVoiceControl()
+            } else {
+                statusText.text = "Voice permission denied. Use touch controls."
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -21,7 +37,7 @@ class MainActivity : ComponentActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(20)
+            setPadding(16)
             setBackgroundColor(0xFF101820.toInt())
         }
 
@@ -34,8 +50,15 @@ class MainActivity : ComponentActivity() {
 
         scoreText = TextView(this).apply {
             text = "Score: 0"
-            textSize = 20f
+            textSize = 22f
             setTextColor(0xFFFFFFFF.toInt())
+            gravity = Gravity.CENTER
+        }
+
+        statusText = TextView(this).apply {
+            text = "Starting voice control..."
+            textSize = 14f
+            setTextColor(0xFF80CBC4.toInt())
             gravity = Gravity.CENTER
         }
 
@@ -47,9 +70,16 @@ class MainActivity : ComponentActivity() {
 
         root.addView(title)
         root.addView(scoreText)
-        root.addView(gameView, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-        ))
+        root.addView(statusText)
+
+        root.addView(
+            gameView,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        )
 
         val controls = LinearLayout(this).apply {
             gravity = Gravity.CENTER
@@ -70,6 +100,49 @@ class MainActivity : ComponentActivity() {
         }
 
         root.addView(controls)
+
+        val restartButton = Button(this).apply {
+            text = "🔄 RESTART GAME"
+            setOnClickListener {
+                recreate()
+            }
+        }
+
+        root.addView(restartButton)
+
         setContentView(root)
+
+        checkMicrophonePermission()
+    }
+
+    private fun checkMicrophonePermission() {
+        if (
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            startVoiceControl()
+        } else {
+            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    private fun startVoiceControl() {
+        voiceController = VoiceController(this) { direction ->
+            runOnUiThread {
+                gameView.changeDirection(direction)
+                statusText.text = "🎤 Voice: $direction"
+            }
+        }
+
+        voiceController?.startListening()
+        statusText.text = "🎤 Listening... Say Up, Down, Left or Right"
+    }
+
+    override fun onDestroy() {
+        voiceController?.destroy()
+        voiceController = null
+        super.onDestroy()
     }
 }
