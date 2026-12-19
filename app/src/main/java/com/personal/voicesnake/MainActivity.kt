@@ -1,4 +1,6 @@
 
+import android.app.AlertDialog
+import android.widget.EditText
 package com.personal.voicesnake
 
 import android.Manifest
@@ -14,9 +16,16 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.setPadding
 
 class MainActivity : ComponentActivity() {
+private val prefs by lazy {
+    getSharedPreferences("VoiceSnakeData", MODE_PRIVATE)
+}
 
+private var playerName = "Player"
+private var highScore = 0
     private lateinit var scoreText: TextView
     private lateinit var statusText: TextView
+    private lateinit var playerText: TextView
+private lateinit var highScoreText: TextView
     private lateinit var gameView: SnakeGameView
     private var voiceController: VoiceController? = null
 
@@ -33,7 +42,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
+playerName = prefs.getString("player_name", "Player") ?: "Player"
+highScore = prefs.getInt("high_score", 0)
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -47,7 +57,19 @@ class MainActivity : ComponentActivity() {
             setTextColor(0xFF00E676.toInt())
             gravity = Gravity.CENTER
         }
+playerText = TextView(this).apply {
+    text = "Player: $playerName"
+    textSize = 18f
+    setTextColor(0xFFFFFFFF.toInt())
+    gravity = Gravity.CENTER
+}
 
+highScoreText = TextView(this).apply {
+    text = "🏆 Best Score: $highScore"
+    textSize = 18f
+    setTextColor(0xFFFFD700.toInt())
+    gravity = Gravity.CENTER
+}
         scoreText = TextView(this).apply {
             text = "Score: 0"
             textSize = 22f
@@ -62,14 +84,27 @@ class MainActivity : ComponentActivity() {
             gravity = Gravity.CENTER
         }
 
-        gameView = SnakeGameView(this) {
-            runOnUiThread {
-                scoreText.text = "Score: $it"
-            }
+        
+gameView = SnakeGameView(this) {
+    runOnUiThread {
+        scoreText.text = "Score: $it"
+
+        if (it > highScore) {
+            highScore = it
+
+            prefs.edit()
+                .putInt("high_score", highScore)
+                .apply()
+
+            highScoreText.text = "🏆 Best Score: $highScore"
         }
+    }
+}
 
         root.addView(title)
-        root.addView(scoreText)
+root.addView(playerText)
+root.addView(scoreText)
+root.addView(highScoreText)
         root.addView(statusText)
 
         root.addView(
@@ -121,7 +156,14 @@ controls.addView(middleRow)
 controls.addView(bottomRow)
 
         root.addView(controls)
+val playerButton = Button(this).apply {
+    text = "👤 CHANGE PLAYER NAME"
+    setOnClickListener {
+        showPlayerNameDialog()
+    }
+}
 
+root.addView(playerButton)
         val restartButton = Button(this).apply {
             text = "🔄 RESTART GAME"
             setOnClickListener {
@@ -135,6 +177,33 @@ controls.addView(bottomRow)
 
         checkMicrophonePermission()
     }
+
+private fun showPlayerNameDialog() {
+    val input = EditText(this).apply {
+        setText(playerName)
+        hint = "Enter your name"
+    }
+
+    AlertDialog.Builder(this)
+        .setTitle("🐍 Player Name")
+        .setMessage("Enter your player name")
+        .setView(input)
+        .setPositiveButton("Save") { _, _ ->
+            val name = input.text.toString().trim()
+
+            if (name.isNotEmpty()) {
+                playerName = name
+
+                prefs.edit()
+                    .putString("player_name", playerName)
+                    .apply()
+
+                playerText.text = "Player: $playerName"
+            }
+        }
+        .setNegativeButton("Cancel", null)
+        .show()
+}
 
     private fun checkMicrophonePermission() {
         if (
