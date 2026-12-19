@@ -102,47 +102,49 @@ class SnakeGameView(
         }
     }
 
-    private fun updateGame() {
-        direction = nextDirection
+    
+private fun updateGame() {
+    direction = nextDirection
 
-        val head = snake.first()
+    val head = snake.first()
 
-        val newHead = when (direction) {
-            "UP" -> Point(head.x, head.y - 1)
-            "DOWN" -> Point(head.x, head.y + 1)
-            "LEFT" -> Point(head.x - 1, head.y)
-            else -> Point(head.x + 1, head.y)
-        }
-
-        val eating = newHead == food
-        val collisionBody = if (eating) {
-            snake
-        } else {
-            snake.dropLast(1)
-        }
-
-        if (
-            newHead.x < 0 ||
-            newHead.y < 0 ||
-            newHead.x >= columns ||
-            newHead.y >= rows ||
-            collisionBody.contains(newHead)
-        ) {
-            gameOver = true
-            invalidate()
-            return
-        }
-
-        snake.add(0, newHead)
-
-        if (eating) {
-            score += 10
-            onScoreChanged(score)
-            placeFood()
-        } else {
-            snake.removeAt(snake.lastIndex)
-        }
+    val rawHead = when (direction) {
+        "UP" -> Point(head.x, head.y - 1)
+        "DOWN" -> Point(head.x, head.y + 1)
+        "LEFT" -> Point(head.x - 1, head.y)
+        else -> Point(head.x + 1, head.y)
     }
+
+    val newHead = Point(
+        (rawHead.x + columns) % columns,
+        (rawHead.y + rows) % rows
+    )
+
+    val eating = newHead == food
+
+    val collisionBody = if (eating) {
+        snake
+    } else {
+        snake.dropLast(1)
+    }
+
+    if (collisionBody.contains(newHead)) {
+        gameOver = true
+        invalidate()
+        return
+    }
+
+    snake.add(0, newHead)
+
+    if (eating) {
+        score += 10
+        onScoreChanged(score)
+        placeFood()
+    } else {
+        snake.removeAt(snake.lastIndex)
+    }
+}
+
 
     override fun onSizeChanged(
         w: Int, h: Int, oldw: Int, oldh: Int
